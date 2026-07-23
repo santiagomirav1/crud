@@ -1,0 +1,26 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Transaccion {
+  id        Int      @id @default(autoincrement())
+  codigo    String   @unique
+  tipo      String
+  monto     Int
+  impacto   Float
+  usuarioId Int?
+  usuario   Usuario? @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+}
+
+model Usuario {
+  id            Int           @id @default(autoincrement())
+  nombre        String
+  correo        String        @unique
+  password      String
+  transacciones Transaccion[]
+}
