@@ -1,8 +1,8 @@
 # FRONTEND — React + Vite + Tailwind CSS
 
-Esta es una aplicación **independiente**. No sabe que existe Python, Flask ni Prisma: solo sabe
-hacer peticiones HTTP a `http://localhost:5000` y dibujar lo que reciba. Se enciende sola, con
-sus propios comandos, en un puerto distinto al del backend.
+Esta es una aplicación **independiente**. No sabe qué tecnología usa el backend (Express, Prisma,
+MySQL): solo sabe hacer peticiones HTTP a `http://localhost:5000` y dibujar lo que reciba. Se
+enciende sola, con sus propios comandos, en un puerto distinto al del backend.
 
 ---
 
@@ -32,28 +32,30 @@ viene incluido con Node — es el "pip" del mundo JavaScript.
 ```
 FRONTEND/
 ├── index.html            # La única página HTML; React "monta" la app adentro
-├── package.json           # Lista de dependencias y comandos (equivalente a requirements.txt)
+├── package.json           # Lista de dependencias y comandos
 ├── vite.config.js          # Configuración de Vite (incluye el plugin de Tailwind)
 └── src/
     ├── main.jsx            # Punto de entrada: monta <App /> dentro del HTML
-    ├── App.jsx             # Componente raíz: por ahora solo muestra la página de Transacciones
+    ├── App.jsx             # Componente raíz: layout compartido + tabs (Transacciones / Usuarios)
     ├── index.css           # Un solo import: @import "tailwindcss";
     ├── api/
-    │   └── transacciones.js   # Todas las llamadas fetch() al backend, en un solo lugar
+    │   ├── transacciones.js  # Todas las llamadas fetch() de Transaccion, en un solo lugar
+    │   └── usuarios.js        # Todas las llamadas fetch() de Usuario, en un solo lugar
     └── pages/
-        └── Transacciones.jsx  # La única "página": tabla + formulario del CRUD completo
+        ├── Transacciones.jsx  # Tabla + formulario del CRUD de transacciones
+        └── Usuarios.jsx        # Tabla + formulario del CRUD de usuarios
 ```
 
-**El paralelismo con el backend** (para que se les quede grabado en clase):
+**El paralelismo con el backend**:
 
-| Backend (Flask) | Frontend (React) | Rol |
+| Backend (Express) | Frontend (React) | Rol |
 |---|---|---|
 | `routes/` | `api/` | El punto de contacto con "el otro lado" (URLs / fetch) |
 | `controllers/` | `pages/` | Qué hacer con los datos y qué mostrar |
 | `models/` (habla con Prisma) | — | No aplica: el frontend nunca toca la base de datos directamente |
 
-Como el CRUD es de **una sola tabla** (`Transaccion`), hay una sola página. Si más adelante se
-agregan más tablas, cada una tendría su propio archivo en `pages/` y su propio archivo en `api/`.
+Cada tabla (`Transaccion`, `Usuario`) tiene su propia página en `pages/` y su propio archivo en
+`api/`. `App.jsx` decide cuál mostrar con un par de pestañas simples (sin librería de routing).
 
 ---
 
@@ -62,7 +64,7 @@ agregan más tablas, cada una tendría su propio archivo en `pages/` y su propio
 Parado **dentro de la carpeta `FRONTEND`**:
 
 ```powershell
-cd "MisProyectosPython\Proyecto_Completo\FRONTEND"
+cd "SISTEMA_CRUD\FRONTEND"
 npm install
 npm run dev
 ```
@@ -80,7 +82,7 @@ el servidor de desarrollo, normalmente en <http://localhost:5173>.
 ## Resumen rápido (copiar y pegar)
 
 ```powershell
-cd "MisProyectosPython\Proyecto_Completo\FRONTEND"
+cd "SISTEMA_CRUD\FRONTEND"
 npm install
 npm run dev
 ```
@@ -91,13 +93,20 @@ Abre <http://localhost:5173> en el navegador.
 
 ## ¿Qué hace `pages/Transacciones.jsx`?
 
-1. Al cargar la página, pide la lista de transacciones al backend (`obtenerTransacciones()`) y
-   las pinta en una tabla.
+1. Al cargar la página, pide la lista de transacciones (`obtenerTransacciones()`) y la lista de
+   usuarios (`obtenerUsuarios()`, para llenar el selector "Usuario responsable") y las pinta.
 2. El formulario de arriba crea una transacción nueva (`crearTransaccion`) o, si se presionó
    "Editar" en una fila, actualiza esa transacción (`actualizarTransaccion`).
 3. El botón "Eliminar" de cada fila llama a `eliminarTransaccion(id)`.
-4. Si el backend responde con un error (por ejemplo, `monto` negativo — la misma validación que
-   vimos en la Semana 3 y en la Semana 4), se muestra en rojo debajo del formulario.
+4. Si el backend responde con un error (por ejemplo, `monto` negativo), se muestra en rojo debajo
+   del formulario.
 
-Todo el CRUD vive en un solo archivo a propósito, para que en clase se pueda seguir el flujo de
-datos de principio a fin sin saltar entre muchos componentes.
+## ¿Qué hace `pages/Usuarios.jsx`?
+
+Mismo patrón que `Transacciones.jsx`: carga la lista con `obtenerUsuarios()`, crea/edita con
+`crearUsuario`/`actualizarUsuario` y borra con `eliminarUsuario`. Al editar, el campo `password`
+se deja vacío a propósito — si no lo llenas, el backend conserva la contraseña anterior en vez de
+sobrescribirla con una cadena vacía.
+
+Cada página vive en su propio archivo a propósito, para que se pueda seguir el flujo de datos de
+principio a fin sin saltar entre muchos componentes.

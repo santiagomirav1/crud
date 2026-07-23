@@ -1,9 +1,8 @@
 # BACKEND — API en capas (Express + Prisma)
 
 Este es un servidor **independiente**. No sabe que existe un frontend: solo recibe peticiones
-HTTP y responde con JSON. Reutiliza **la misma base de datos MySQL** que creamos en la
-[Semana 3 (`Mysql_Prisma`)](../../Semana_3/Mysql_Prisma/README.md): el mismo contenedor Docker
-`empresa`, la misma base `empresa_db`, la misma tabla `Transaccion`.
+HTTP y responde con JSON. Se conecta a una base de datos MySQL corriendo en un contenedor Docker
+llamado `empresa`, con la base `empresa_db`, que contiene las tablas `Transaccion` y `Usuario`.
 
 ---
 
@@ -60,12 +59,22 @@ guardan hasheadas con `bcryptjs`, nunca en texto plano ni en las respuestas de l
 
 1. **Docker Desktop** instalado y abierto — <https://www.docker.com/products/docker-desktop/>
 2. **Node.js (LTS)** — <https://nodejs.org/>
-3. El contenedor `empresa` de la Semana 3 ya debe existir (se creó allá). Si no lo tienes,
-   créalo siguiendo el [README de `Mysql_Prisma`](../../Semana_3/Mysql_Prisma/README.md).
 
 ---
 
 ## Paso 0 — Enciende la base de datos
+
+Si es la **primera vez** que trabajas en esta máquina, el contenedor `empresa` todavía no existe.
+Créalo con:
+
+```powershell
+docker run --name empresa -e MYSQL_ROOT_PASSWORD=12345 -e MYSQL_DATABASE=empresa_db -p 3306:3306 -d mysql:8
+```
+
+Esto crea el contenedor, la base `empresa_db` y expone MySQL en el puerto 3306 (los mismos
+valores que espera `DATABASE_URL` en `.env`). Solo hace falta correrlo **una vez por máquina**.
+
+Las siguientes veces (o si ya lo creaste antes), solo enciéndelo:
 
 ```powershell
 docker start empresa
@@ -80,7 +89,7 @@ docker start empresa
 Parado **dentro de la carpeta `BACKEND`**:
 
 ```powershell
-cd "MisProyectosPython\Proyecto_Completo\BACKEND"
+cd "SISTEMA_CRUD\BACKEND"
 npm install
 ```
 
@@ -93,8 +102,8 @@ npx prisma generate
 npx prisma db push
 ```
 
-Como es la **misma base** de la Semana 3, verás *"The database is already in sync with the
-Prisma schema"* — es normal, solo está generando el cliente de JavaScript para este proyecto.
+Si la base ya estaba sincronizada verás *"The database is already in sync with the Prisma
+schema"* — es normal, solo está generando el cliente de JavaScript para este proyecto.
 
 ---
 
@@ -111,7 +120,8 @@ Verás `Servidor escuchando en http://localhost:5000`. Déjalo corriendo en esta
 curl http://localhost:5000/api/transacciones/
 ```
 
-Deberías ver las 4 transacciones (`T001`–`T004`) que ya existían desde la Semana 3.
+Si la base está recién creada, verás un array vacío `[]` — normal, todavía no has creado
+ninguna transacción. Créalas desde el frontend o con `curl -X POST`.
 
 > `npm run dev` usa `nodemon`, que reinicia el servidor solo cada vez que guardas un archivo.
 > Si prefieres el modo sin recarga automática, usa `npm start`.
@@ -122,7 +132,7 @@ Deberías ver las 4 transacciones (`T001`–`T004`) que ya existían desde la Se
 
 ```powershell
 docker start empresa
-cd "MisProyectosPython\Proyecto_Completo\BACKEND"
+cd "SISTEMA_CRUD\BACKEND"
 npm install
 npx prisma generate
 npx prisma db push
@@ -153,6 +163,8 @@ npm run dev
 
 ## Problemas comunes
 
+- **`docker: Error response from daemon: Conflict. The container name "/empresa" is already in
+  use`:** el contenedor ya existe, no necesitas crearlo de nuevo. Solo corre `docker start empresa`.
 - **`Can't reach database server at localhost:3306`:** el contenedor `empresa` no está corriendo.
   Ejecuta `docker start empresa` y espera ~15 segundos.
 - **`Environment variable not found: DATABASE_URL`:** corre los comandos **dentro** de la carpeta
