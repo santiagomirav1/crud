@@ -15,6 +15,8 @@ model Transaccion {
   impacto   Float
   usuarioId Int?
   usuario   Usuario? @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+  bancoId   Int?
+  banco     Banco?   @relation(fields: [bancoId], references: [id], onDelete: SetNull)
 }
 
 model Usuario {
@@ -22,5 +24,16 @@ model Usuario {
   nombre        String
   correo        String        @unique
   password      String
+  rol           String        @default("usuario")
+  primerLogin   Boolean       @default(true)
+  bancoId       Int?
+  banco         Banco?        @relation(fields: [bancoId], references: [id], onDelete: SetNull)
+  transacciones Transaccion[]
+}
+
+model Banco {
+  id            Int           @id @default(autoincrement())
+  nombreBanco   String
+  usuarios      Usuario[]
   transacciones Transaccion[]
 }

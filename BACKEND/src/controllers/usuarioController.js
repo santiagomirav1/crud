@@ -1,11 +1,12 @@
 const usuarioModel = require("../models/usuarioModel");
+const { manejarErrorControlador } = require("../utils/prismaError");
 
 async function listarUsuarios(req, res) {
   try {
     const usuarios = await usuarioModel.obtenerTodos();
     res.status(200).json(usuarios);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    manejarErrorControlador(res, error, { fallbackStatus: 500, fallbackMensaje: "No se pudo obtener la lista de usuarios" });
   }
 }
 
@@ -18,34 +19,40 @@ async function obtenerUsuario(req, res) {
     }
     res.status(200).json(usuario);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    manejarErrorControlador(res, error, { fallbackStatus: 500, fallbackMensaje: "No se pudo obtener el usuario" });
   }
 }
 
 async function crearUsuario(req, res) {
   try {
-    const datos = req.body;
+    const datos = {
+      ...req.body,
+      bancoId: req.body.bancoId ? Number(req.body.bancoId) : null,
+    };
     if (!datos.nombre || !datos.correo || !datos.password) {
       return res.status(400).json({ error: "nombre, correo y password son obligatorios" });
     }
     const nuevo = await usuarioModel.crear(datos);
     res.status(201).json(nuevo);
   } catch (error) {
-    res.status(400).json({ error: error.message });
+    manejarErrorControlador(res, error, { fallbackMensaje: "No se pudo crear el usuario" });
   }
 }
 
 async function actualizarUsuario(req, res) {
   try {
     const id = Number(req.params.id);
-    const datos = req.body;
+    const datos = {
+      ...req.body,
+      bancoId: req.body.bancoId !== undefined ? (req.body.bancoId ? Number(req.body.bancoId) : null) : undefined,
+    };
     if (!datos.nombre || !datos.correo) {
       return res.status(400).json({ error: "nombre y correo son obligatorios" });
     }
     const actualizado = await usuarioModel.actualizar(id, datos);
     res.status(200).json(actualizado);
   } catch (error) {
-    res.status(400).json({ error: error.message });
+    manejarErrorControlador(res, error, { fallbackMensaje: "No se pudo actualizar el usuario" });
   }
 }
 
@@ -55,7 +62,7 @@ async function eliminarUsuario(req, res) {
     await usuarioModel.eliminar(id);
     res.status(200).json({ mensaje: "Usuario eliminado" });
   } catch (error) {
-    res.status(400).json({ error: error.message });
+    manejarErrorControlador(res, error, { fallbackMensaje: "No se pudo eliminar el usuario" });
   }
 }
 

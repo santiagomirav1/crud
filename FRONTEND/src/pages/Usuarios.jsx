@@ -5,11 +5,13 @@ import {
   eliminarUsuario,
   obtenerUsuarios,
 } from "../api/usuarios";
+import { obtenerBancos } from "../api/bancos";
 
-const FORMULARIO_VACIO = { nombre: "", correo: "", password: "" };
+const FORMULARIO_VACIO = { nombre: "", correo: "", password: "", bancoId: "", esAdmin: false };
 
 function Usuarios() {
   const [usuarios, setUsuarios] = useState([]);
+  const [bancos, setBancos] = useState([]);
   const [formulario, setFormulario] = useState(FORMULARIO_VACIO);
   const [editandoId, setEditandoId] = useState(null);
   const [error, setError] = useState("");
@@ -19,8 +21,14 @@ function Usuarios() {
     setUsuarios(datos);
   }
 
+  async function cargarBancos() {
+    const datos = await obtenerBancos();
+    setBancos(datos);
+  }
+
   useEffect(() => {
     cargarUsuarios();
+    cargarBancos();
   }, []);
 
   function manejarCambio(evento) {
@@ -30,7 +38,13 @@ function Usuarios() {
 
   function editar(usuario) {
     setEditandoId(usuario.id);
-    setFormulario({ nombre: usuario.nombre, correo: usuario.correo, password: "" });
+    setFormulario({
+      nombre: usuario.nombre,
+      correo: usuario.correo,
+      password: "",
+      bancoId: usuario.banco?.id ?? "",
+      esAdmin: usuario.rol === "admin",
+    });
   }
 
   function cancelarEdicion() {
@@ -47,7 +61,12 @@ function Usuarios() {
     evento.preventDefault();
     setError("");
 
-    const datos = { nombre: formulario.nombre, correo: formulario.correo };
+    const datos = {
+      nombre: formulario.nombre,
+      correo: formulario.correo,
+      bancoId: formulario.bancoId || null,
+      rol: formulario.esAdmin ? "admin" : "usuario",
+    };
     if (!editandoId || formulario.password) {
       datos.password = formulario.password;
     }
@@ -97,6 +116,35 @@ function Usuarios() {
         </div>
 
         <div className="col-span-2">
+          <label className="block text-sm font-medium text-blue-950">Banco asociado</label>
+          <select
+            name="bancoId"
+            value={formulario.bancoId}
+            onChange={manejarCambio}
+            className="mt-1 w-full rounded-md border border-blue-200 px-3 py-2 text-sm text-blue-950 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+          >
+            <option value="">Sin asignar</option>
+            {bancos.map((banco) => (
+              <option key={banco.id} value={banco.id}>
+                {banco.nombreBanco}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="col-span-2">
+          <label className="flex items-center gap-2 text-sm font-medium text-blue-950">
+            <input
+              type="checkbox"
+              name="esAdmin"
+              checked={formulario.esAdmin}
+              onChange={(evento) => setFormulario((anterior) => ({ ...anterior, esAdmin: evento.target.checked }))}
+            />
+            Es administrador
+          </label>
+        </div>
+
+        <div className="col-span-2">
           <label className="block text-sm font-medium text-blue-950">
             Password {editandoId && <span className="font-normal text-blue-400">(déjalo vacío para no cambiarla)</span>}
           </label>
@@ -141,6 +189,8 @@ function Usuarios() {
           <tr>
             <th className="px-4 py-3 font-medium">Nombre</th>
             <th className="px-4 py-3 font-medium">Correo</th>
+            <th className="px-4 py-3 font-medium">Rol</th>
+            <th className="px-4 py-3 font-medium">Banco</th>
             <th className="px-4 py-3 font-medium">Acciones</th>
           </tr>
         </thead>
@@ -152,6 +202,18 @@ function Usuarios() {
             >
               <td className="px-4 py-2 font-medium">{usuario.nombre}</td>
               <td className="px-4 py-2">{usuario.correo}</td>
+              <td className="px-4 py-2">
+                <span
+                  className={
+                    usuario.rol === "admin"
+                      ? "rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-700"
+                      : "rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600"
+                  }
+                >
+                  {usuario.rol}
+                </span>
+              </td>
+              <td className="px-4 py-2 text-blue-600/70">{usuario.banco ? usuario.banco.nombreBanco : "Sin asignar"}</td>
               <td className="px-4 py-2">
                 <button
                   onClick={() => editar(usuario)}
